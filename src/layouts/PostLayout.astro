@@ -7,8 +7,11 @@ import BaseLayout from './BaseLayout.astro';
 import DisqusComments from '@/components/DisqusComments.astro';
 import TableOfContents from '@/components/TableOfContents.astro';
 import PostNavigation from '@/components/PostNavigation.astro';
+import ArticleTags from '@/components/ArticleTags.astro';
 import ShareButtons from '@/components/ShareButtons.astro';
 import { transliterate } from '@/utils/transliterate';
+import '@/styles/journal.css';
+import '@/styles/article.css';
 
 interface Props {
     post: CollectionEntry<'posts'>;
@@ -17,23 +20,17 @@ interface Props {
 
 const { post, headings } = Astro.props;
 
-const dateFormatted = post.data.date.toLocaleDateString('ru-RU', {
+const dateFormat = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'Europe/Moscow',
 });
-const dateIso = post.data.date.toISOString();
-
-const lastmod = post.data.lastmod;
-const isUpdated = lastmod && lastmod.getTime() !== post.data.date.getTime();
-const lastmodFormatted = isUpdated
-    ? lastmod.toLocaleDateString('ru-RU', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-      })
-    : null;
-const lastmodIso = isUpdated ? lastmod.toISOString() : null;
+const { title, date, lastmod, description, featuredImage, categories, tags } =
+    post.data;
+const updated =
+    lastmod && lastmod.getTime() !== date.getTime() ? lastmod : null;
+const hasToc = headings.some(({ depth }) => depth === 2);
 const postUrl = new URL(`/${post.id}/`, Astro.site).href;
 
 // Пред/след
@@ -51,147 +48,193 @@ const nextPost = idx > 0 ? allPosts[idx - 1] : null;
     post={post}
     type="article"
     showProgress={true}
+    journal
 >
-    <div class="post-wrap">
-        <a href="/" class="back-link post-back"
-            ><svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                ><polyline points="15 18 9 12 15 6"></polyline></svg
-            >На главную</a
+    <article
+        class="journal-shell journal-article"
+        aria-labelledby="article-title"
+    >
+        <header
+            class:list={[
+                'article-intro',
+                featuredImage && 'article-intro-with-cover',
+            ]}
         >
-
-        <div class="post-cats">
-            {
-                post.data.categories.map((cat) => (
-                    <a
-                        href={`/categories/${transliterate(cat)}/`}
-                        class="post-tag cat"
+            <div class="article-heading">
+                <a href="/" class="article-back"
+                    ><span aria-hidden="true">←</span> На главную</a
+                >
+                <div class="article-meta">
+                    <time datetime={date.toISOString()}
+                        >{dateFormat.format(date)}</time
                     >
-                        {cat}
-                    </a>
-                ))
-            }
-        </div>
-
-        <h1 class="post-title">{post.data.title}</h1>
-
-        <div class="post-meta">
-            <div class="post-meta-dates">
-                <time datetime={dateIso}>{dateFormatted}</time>
-                {
-                    isUpdated && (
-                        <>
-                            <span class="post-meta-dot">·</span>
-                            <span class="post-meta-updated">
-                                обновлено{' '}
-                                <time datetime={lastmodIso!}>
-                                    {lastmodFormatted}
+                    {
+                        updated && (
+                            <span>
+                                Обновлено{' '}
+                                <time datetime={updated.toISOString()}>
+                                    {dateFormat.format(updated)}
                                 </time>
                             </span>
-                        </>
-                    )
-                }
+                        )
+                    }
+                    {
+                        categories.map((cat) => (
+                            <a href={`/categories/${transliterate(cat)}/`}>
+                                {cat}
+                            </a>
+                        ))
+                    }
+                </div>
+                <h1 id="article-title">{title}</h1>
+                {description && <p>{description}</p>}
+                <ArticleTags tags={tags} />
             </div>
             {
-                post.data.tags.length > 0 && (
-                    <div class="post-meta-tags">
-                        {post.data.tags.map((tag) => (
-                            <a
-                                href={`/tags/${transliterate(tag)}/`}
-                                class="post-tag"
-                            >
-                                {tag}
-                            </a>
-                        ))}
-                    </div>
-                )
-            }
-        </div>
-
-        {
-            post.data.featuredImage && (
-                <div class="post-cover">
+                featuredImage && (
                     <Picture
-                        src={post.data.featuredImage}
-                        alt={post.data.title}
-                        widths={[600, 900, 1200]}
+                        class="article-cover"
+                        src={featuredImage}
+                        alt=""
+                        widths={[400, 600, 900, 1200]}
                         formats={['avif', 'webp', 'jpeg']}
+                        sizes="(max-width: 620px) calc(100vw - 2rem), 40vw"
+                        fetchpriority="high"
                         loading="eager"
                         decoding="async"
                     />
+                )
+            }
+        </header>
+
+        <div class:list={['article-grid', hasToc && 'article-grid-with-toc']}>
+            {
+                hasToc && (
+                    <aside class="article-rail">
+                        <TableOfContents
+                            headings={headings}
+                            initiallyOpen={false}
+                        />
+                    </aside>
+                )
+            }
+            <div class="article-reading">
+                <div class="prose">
+                    <slot />
                 </div>
-            )
-        }
-
-        <TableOfContents headings={headings} />
-
-        <div class="prose">
-            <slot />
-        </div>
-
-        {
-            post.data.tags.length > 0 && (
-                <div class="post-footer-tags">
-                    {post.data.tags.map((tag) => (
-                        <a
-                            href={`/tags/${transliterate(tag)}/`}
-                            class="post-tag"
+                <footer class="article-end">
+                    <ArticleTags tags={tags} />
+                    <a class="article-archive-link" href="/archive/">
+                        Все посты
+                        <svg
+                            viewBox="0 0 16 16"
+                            width="14"
+                            height="14"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
                         >
-                            {tag}
-                        </a>
-                    ))}
+                            <path d="M3 8h9m-4-4 4 4-4 4"></path>
+                        </svg>
+                    </a>
+                </footer>
+                <ShareButtons url={postUrl} title={title} />
+                <PostNavigation prevPost={prevPost} nextPost={nextPost} />
+                <div class="comments">
+                    <h2 class="comments-title">Комментарии</h2>
+                    <DisqusComments
+                        slug={post.id}
+                        title={title}
+                        url={postUrl}
+                    />
                 </div>
-            )
-        }
-
-        <ShareButtons url={postUrl} title={post.data.title} />
-        <PostNavigation prevPost={prevPost} nextPost={nextPost} />
-
-        <div class="comments">
-            <h2 class="comments-title">Комментарии</h2>
-            <DisqusComments
-                slug={post.id}
-                title={post.data.title}
-                url={postUrl}
-            />
+            </div>
         </div>
-    </div>
+        <p class="sr-only" data-copy-status role="status"></p>
+    </article>
 </BaseLayout>
 
 <script>
-    // Кнопка копирования для блоков кода
-    document.querySelectorAll('.prose pre').forEach((pre) => {
+    const article = document.querySelector('.journal-article');
+    const outline = article?.querySelector<HTMLDetailsElement>(
+        '.article-rail details'
+    );
+    if (outline && matchMedia('(min-width: 851px)').matches)
+        outline.open = true;
+
+    const copyStatus = article?.querySelector('[data-copy-status]');
+    const languageNames: Record<string, string> = {
+        bash: 'Bash',
+        shell: 'Shell',
+        js: 'JavaScript',
+        javascript: 'JavaScript',
+        ts: 'TypeScript',
+        typescript: 'TypeScript',
+        json: 'JSON',
+        yaml: 'YAML',
+        yml: 'YAML',
+        html: 'HTML',
+        css: 'CSS',
+        text: 'Текст',
+        plaintext: 'Текст',
+    };
+
+    article?.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
         const code = pre.querySelector('code');
+        if (!code) return;
+        const isOutput = pre.hasAttribute('data-code-output');
+        const language = pre.dataset.language;
+        const label = isOutput
+            ? 'Вывод'
+            : language
+              ? (languageNames[language] ?? language)
+              : 'Код';
+        const frame = document.createElement('div');
+        frame.className = isOutput
+            ? 'article-code article-code-output'
+            : 'article-code';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'article-code-bar';
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        toolbar.append(caption);
+        pre.style.removeProperty('white-space');
+        pre.style.removeProperty('word-wrap');
+        pre.setAttribute(
+            'aria-label',
+            isOutput ? 'Пример вывода' : `Код: ${label}`
+        );
+        pre.before(frame);
+        frame.append(toolbar, pre);
+        if (isOutput) return;
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'code-block';
-        pre.parentNode!.insertBefore(wrapper, pre);
-        wrapper.appendChild(pre);
+        const button = document.createElement('button');
+        button.className = 'article-copy';
+        button.type = 'button';
+        button.textContent = 'Копировать';
+        button.setAttribute('aria-label', 'Копировать код');
+        toolbar.append(button);
 
-        const btn = document.createElement('button');
-        btn.className = 'code-block-copy';
-        btn.title = 'Копировать';
-        btn.innerHTML =
-            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-        btn.addEventListener('click', () => {
-            navigator.clipboard.writeText(code?.textContent ?? '').then(() => {
-                btn.innerHTML =
-                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-                btn.classList.add('copied');
-                setTimeout(() => {
-                    btn.innerHTML =
-                        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-                    btn.classList.remove('copied');
-                }, 2000);
-            });
+        let reset: ReturnType<typeof setTimeout>;
+        button.addEventListener('click', async () => {
+            clearTimeout(reset);
+            if (copyStatus) copyStatus.textContent = '';
+            try {
+                await navigator.clipboard.writeText(code.textContent ?? '');
+                button.textContent = 'Скопировано';
+                if (copyStatus) copyStatus.textContent = 'Код скопирован';
+            } catch {
+                button.textContent = 'Не скопировалось';
+                if (copyStatus)
+                    copyStatus.textContent =
+                        'Выделите и скопируйте код вручную';
+            }
+            reset = setTimeout(() => {
+                button.textContent = 'Копировать';
+            }, 2200);
         });
-        wrapper.appendChild(btn);
     });
 </script>

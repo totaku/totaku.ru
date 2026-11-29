@@ -1,0 +1,104 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Picture } from 'astro:assets';
+import { transliterate } from '@/utils/transliterate';
+
+interface Props {
+    post: CollectionEntry<'posts'>;
+    variant?: 'regular' | 'wide' | 'compact';
+    headingLevel?: 'h2' | 'h3';
+    linkCategory?: boolean;
+}
+
+const {
+    post,
+    variant = 'regular',
+    headingLevel: Heading = 'h3',
+    linkCategory = false,
+} = Astro.props;
+const { title, date, categories, description, featuredImage } = post.data;
+const category = categories[0];
+const formattedDate = date.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Moscow',
+});
+const sizes = {
+    regular: '(max-width: 620px) 100vw, (max-width: 850px) 50vw, 33vw',
+    wide: '(max-width: 620px) 100vw, 50vw',
+    compact: '(max-width: 620px) 100vw, 17vw',
+};
+---
+
+<article
+    class:list={[
+        'journal-card',
+        variant === 'regular'
+            ? 'journal-entry'
+            : [
+                  'journal-lead',
+                  `journal-lead-${variant === 'wide' ? 'wide' : 'small'}`,
+              ],
+    ]}
+>
+    <div class="journal-media">
+        {
+            featuredImage ? (
+                <Picture
+                    class="journal-cover"
+                    src={featuredImage}
+                    alt=""
+                    widths={
+                        variant === 'wide'
+                            ? [400, 600, 800, 1200]
+                            : [400, 600, 800]
+                    }
+                    sizes={sizes[variant]}
+                    formats={['webp']}
+                    loading={variant === 'wide' ? 'eager' : 'lazy'}
+                    fetchpriority={variant === 'wide' ? 'high' : undefined}
+                    decoding="async"
+                />
+            ) : (
+                <img
+                    class="journal-cover journal-cover-placeholder"
+                    src="/img/cover-placeholder.svg"
+                    alt=""
+                    width="800"
+                    height="450"
+                    loading="lazy"
+                />
+            )
+        }
+    </div>
+    <div
+        class={variant === 'regular'
+            ? 'journal-entry-copy'
+            : 'journal-lead-copy'}
+    >
+        <div class="journal-meta">
+            <time datetime={date.toISOString()}>{formattedDate}</time>
+            {
+                category &&
+                    (linkCategory ? (
+                        <a href={`/categories/${transliterate(category)}/`}>
+                            {category}
+                        </a>
+                    ) : (
+                        <span>{category}</span>
+                    ))
+            }
+        </div>
+        <Heading class="journal-card-title">
+            <a
+                class="journal-post-link"
+                href={`/${post.id}/`}
+                data-astro-prefetch
+            >
+                {title}
+            </a>
+        </Heading>
+        {description && <p class="journal-description">{description}</p>}
+    </div>
+</article>

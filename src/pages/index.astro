@@ -2,16 +2,28 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Hero from '@/components/Hero.astro';
-import InfinitePostList from '@/components/InfinitePostList.astro';
+import FeaturedPosts from '@/components/FeaturedPosts.astro';
+import RecentPosts from '@/components/RecentPosts.astro';
+import '@/styles/journal.css';
 
 const allPosts = await getCollection('posts', ({ data }) => !data.draft);
 allPosts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const featuredPosts = allPosts
+    .filter(({ data }) => data.featured === true)
+    .slice(0, 3);
+const featuredIds = new Set(featuredPosts.map(({ id }) => id));
+const recentPosts = allPosts.filter(({ id }) => !featuredIds.has(id));
 ---
 
 <BaseLayout
-    title="Totaku — личный блог"
-    description="Пишу про разное в том числе и про АйТи"
+    title="Пермяк на Неве — технический блог"
+    description="Пишу про разработку, серверы и инструменты."
+    journal
 >
-    <Hero />
-    <InfinitePostList posts={allPosts} />
+    <div class="journal-shell">
+        <Hero />
+        <FeaturedPosts posts={featuredPosts} />
+        <RecentPosts posts={recentPosts} />
+    </div>
 </BaseLayout>

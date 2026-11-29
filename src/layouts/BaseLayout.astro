@@ -17,6 +17,7 @@ interface Props {
     post?: CollectionEntry<'posts'>;
     type?: 'website' | 'article';
     showProgress?: boolean;
+    journal?: boolean;
 }
 
 const {
@@ -26,6 +27,7 @@ const {
     post,
     type,
     showProgress = false,
+    journal = false,
 } = Astro.props;
 ---
 
@@ -69,7 +71,7 @@ const {
             })();
         </script>
     </head>
-    <body>
+    <body class:list={[journal && 'journal-layout']}>
         {showProgress && <ReadingProgress />}
         <Header />
         <!-- {showProgress && <div class="post-stripe" />} -->

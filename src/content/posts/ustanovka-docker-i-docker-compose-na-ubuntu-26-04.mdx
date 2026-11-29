@@ -2,6 +2,7 @@
 title: "Установка Docker и Docker Compose на Ubuntu 26.04"
 date: 2026-08-19T12:00:00+03:00
 draft: false
+featured: true
 description: "Убунту снова обновили, докер как ставился одной командой, так и ставится — просто чуть по-другому."
 tags: ["docker", "docker-compose", "ubuntu"]
 categories: ["Рукоблудие"]
@@ -60,7 +61,7 @@ sudo apt update
 apt-cache policy docker-ce
 ```
 На выходе увидите что-то в духе:
-```bash
+```text output
 docker-ce:
   Installed: (none)
   Candidate: 5:29.7.2-1~ubuntu.26.04~resolute
@@ -86,7 +87,7 @@ sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin dock
 sudo systemctl status docker
 ```
 На выходе должно быть что-то вроде:
-```bash
+```text output
 ● docker.service - Docker Application Container Engine
      Loaded: loaded (/lib/systemd/system/docker.service; enabled; preset: enabled)
      Active: active (running) since ...
@@ -101,7 +102,7 @@ TriggeredBy: ● docker.socket
 sudo docker run hello-world
 ```
 Если всё срослось, увидите знакомое:
-```bash
+```text output
 Unable to find image 'hello-world:latest' locally
 latest: Pulling from library/hello-world
 Status: Downloaded newer image for hello-world:latest
@@ -136,7 +137,7 @@ docker run hello-world
 docker compose version
 ```
 Увидите что-то вроде:
-```bash
+```text output
 Docker Compose version v5.4.0
 ```
 Обратите внимание — команда `docker compose`, без дефиса. Старый отдельный бинарник `docker-compose` через дефис — это версия первого поколения, её в свежей установке ставить уже не нужно, современный докер про неё даже не спрашивает.

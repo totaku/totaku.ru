@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InfinitePostList from '@/components/InfinitePostList.astro';
+import '@/styles/journal.css';
+
+const posts = await getCollection('posts', ({ data }) => !data.draft);
+posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+<BaseLayout
+    title="Все посты — Пермяк на Неве"
+    description="Архив публикаций блога"
+    journal
+>
+    <div class="journal-shell journal-archive">
+        <InfinitePostList posts={posts} />
+    </div>
+</BaseLayout>

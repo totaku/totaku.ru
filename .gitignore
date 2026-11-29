@@ -13,7 +13,8 @@ node_modules/
 
 # OS
 .DS_Store
-prototypes/
+/prototypes/*
+!/prototypes/home-v3/
 ref/
 
 .zed/

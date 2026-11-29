@@ -83,7 +83,7 @@ filtered.forEach((h) => {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.875rem 1.125rem;
+        padding: 0.75rem 0.85rem;
         cursor: pointer;
         user-select: none;
         list-style: none;
@@ -103,11 +103,9 @@ filtered.forEach((h) => {
     }
 
     .toc-label {
-        font-size: 0.6875rem;
+        font-size: 0.9rem;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: var(--text-muted);
+        color: var(--text);
     }
 
     .toc-arrow {
@@ -128,7 +126,7 @@ filtered.forEach((h) => {
     }
 
     .toc-body {
-        padding: 0.75rem 1.125rem 1rem;
+        padding: 0.45rem 0.85rem 0.75rem;
         animation: tocFadeIn 0.2s ease;
     }
 
@@ -140,6 +138,12 @@ filtered.forEach((h) => {
         to {
             opacity: 1;
             transform: translateY(0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .toc-body {
+            animation: none;
         }
     }
 

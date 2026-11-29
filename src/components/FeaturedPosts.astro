@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import JournalPostCard from '@/components/JournalPostCard.astro';
+
+interface Props {
+    posts: CollectionEntry<'posts'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+{
+    posts.length > 0 && (
+        <section aria-labelledby="featured-title">
+            <h2 class="journal-section-title" id="featured-title">
+                Избранное
+            </h2>
+            <div class="journal-featured">
+                {posts.map((post, index) => (
+                    <JournalPostCard
+                        post={post}
+                        variant={index === 0 ? 'wide' : 'compact'}
+                    />
+                ))}
+            </div>
+        </section>
+    )
+}

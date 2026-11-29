@@ -34,6 +34,16 @@ export default defineConfig({
             },
             defaultColor: false,
             wrap: true,
+            transformers: [
+                {
+                    name: 'terminal-output',
+                    pre(node) {
+                        if (this.options.meta?.__raw?.trim() === 'output') {
+                            node.properties['data-code-output'] = '';
+                        }
+                    },
+                },
+            ],
         },
     },
 });

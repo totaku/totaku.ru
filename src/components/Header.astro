@@ -1,5 +1,8 @@
 ---
-const nav = [
+const archive = { label: 'Все посты', href: '/archive/' };
+const about = { label: 'Об авторе', href: '/about/' };
+
+const categories = [
     { label: 'Рукоблудие', href: '/categories/rukobludie/' },
     { label: 'TL;DR', href: '/categories/tl-dr/' },
     { label: 'Игры', href: '/categories/igry/' },
@@ -7,27 +10,58 @@ const nav = [
     { label: 'Места', href: '/categories/mesta/' },
 ];
 
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/$/, '') + '/';
+const archiveCurrent = currentPath.startsWith(archive.href)
+    ? 'page'
+    : undefined;
+const aboutCurrent = currentPath.startsWith(about.href) ? 'page' : undefined;
+const inCategory = categories.some(({ href }) => href === currentPath);
 ---
 
 <header class="header">
     <div class="header-inner">
         <a href="/" class="logo">Totaku<em>.</em></a>
         <nav class="nav" aria-label="Основное меню">
-            {
-                nav.map((item) => (
-                    <a
-                        href={item.href}
-                        aria-current={
-                            currentPath.startsWith(item.href)
-                                ? 'page'
-                                : undefined
-                        }
+            <a href={archive.href} aria-current={archiveCurrent}>
+                {archive.label}
+            </a>
+            <details class:list={['category-nav', inCategory && 'is-current']}>
+                <summary>
+                    Рубрики
+                    <svg
+                        aria-hidden="true"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
                     >
-                        {item.label}
-                    </a>
-                ))
-            }
+                        <path d="m4 6 4 4 4-4"></path>
+                    </svg>
+                </summary>
+                <ul>
+                    {
+                        categories.map(({ label, href }) => (
+                            <li>
+                                <a
+                                    href={href}
+                                    aria-current={
+                                        currentPath === href
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                >
+                                    {label}
+                                </a>
+                            </li>
+                        ))
+                    }
+                </ul>
+            </details>
+            <a href={about.href} aria-current={aboutCurrent}>{about.label}</a>
         </nav>
         <div style="display:flex;gap:0.5rem">
             <button
@@ -169,22 +203,143 @@ const currentPath = Astro.url.pathname;
 </header>
 
 <nav class="mobile-nav" id="mobile-nav" aria-label="Основное меню" inert>
-    {
-        nav.map((item) => (
-            <a
-                href={item.href}
-                aria-current={
-                    currentPath.startsWith(item.href) ? 'page' : undefined
-                }
-            >
-                {item.label}
-            </a>
-        ))
-    }
+    <a href={archive.href} aria-current={archiveCurrent}>{archive.label}</a>
+    <div
+        class="mobile-categories"
+        role="group"
+        aria-labelledby="mobile-categories-label"
+    >
+        <p id="mobile-categories-label">Рубрики</p>
+        {
+            categories.map(({ label, href }) => (
+                <a
+                    href={href}
+                    aria-current={currentPath === href ? 'page' : undefined}
+                >
+                    {label}
+                </a>
+            ))
+        }
+    </div>
+    <a href={about.href} aria-current={aboutCurrent}>{about.label}</a>
 </nav>
+
+<style>
+    .category-nav {
+        position: relative;
+    }
+
+    .category-nav summary {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.625rem;
+        border-radius: 6px;
+        color: var(--text-muted);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .category-nav summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .category-nav[open] summary,
+    .category-nav.is-current summary,
+    .category-nav summary:hover {
+        color: var(--text);
+    }
+
+    .category-nav[open] summary,
+    .category-nav summary:hover {
+        background: var(--border);
+    }
+
+    .category-nav[open] svg {
+        transform: rotate(180deg);
+    }
+
+    .category-nav ul {
+        position: absolute;
+        inset-block-start: calc(100% + 0.4rem);
+        inset-inline-start: 0;
+        min-width: 11rem;
+        padding: 0.3rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-card);
+        list-style: none;
+    }
+
+    .category-nav a,
+    .mobile-categories a {
+        display: block;
+    }
+
+    .category-nav a[aria-current='page'] {
+        background: var(--bg-secondary);
+    }
+
+    .category-nav :is(summary, a):focus-visible,
+    .mobile-categories a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+
+    .mobile-nav {
+        max-height: calc(100dvh - 56px);
+        overflow-y: auto;
+    }
+
+    .mobile-categories {
+        margin-block: 0.25rem;
+        padding-block: 0.5rem 0.25rem;
+        border-block: 1px solid var(--border);
+    }
+
+    .mobile-categories p {
+        padding: 0.25rem 0.75rem;
+        color: var(--text-muted);
+        font-size: 0.8125rem;
+    }
+</style>
 
 <script>
     const btn = document.getElementById('theme-toggle');
+    const categoryNav =
+        document.querySelector<HTMLDetailsElement>('.category-nav');
+    const categoryToggle = categoryNav?.querySelector('summary');
+    const desktop = matchMedia('(min-width: 768px)');
+
+    if (categoryNav && categoryToggle) {
+        function closeCategories() {
+            categoryNav!.open = false;
+        }
+
+        document.addEventListener('pointerdown', (event) => {
+            if (
+                event.target instanceof Node &&
+                !categoryNav.contains(event.target)
+            )
+                closeCategories();
+        });
+        categoryNav.addEventListener('focusout', (event) => {
+            if (
+                event.relatedTarget instanceof Node &&
+                !categoryNav.contains(event.relatedTarget)
+            )
+                closeCategories();
+        });
+        categoryNav.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !categoryNav.open) return;
+            event.preventDefault();
+            closeCategories();
+            categoryToggle.focus();
+        });
+        desktop.addEventListener('change', closeCategories);
+    }
 
     function applyTheme(theme: string) {
         document.documentElement.setAttribute('data-theme', theme);
@@ -222,7 +377,6 @@ const currentPath = Astro.url.pathname;
             menuToggle.focus();
         });
 
-        const desktop = matchMedia('(min-width: 768px)');
         desktop.addEventListener('change', () => {
             if (desktop.matches) setMenu(false);
         });

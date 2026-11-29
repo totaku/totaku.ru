@@ -1,125 +1,161 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import PostCard from '@/components/PostCard.astro';
+import JournalPostCard from '@/components/JournalPostCard.astro';
 
 interface Props {
     posts: CollectionEntry<'posts'>[];
     initialCount?: number;
     batchSize?: number;
+    heading?: string;
+    summary?: string;
+    showCategoryFilter?: boolean;
 }
 
-const { posts, initialCount = 9, batchSize = 6 } = Astro.props;
+const {
+    posts,
+    initialCount = 9,
+    batchSize = 6,
+    heading = 'Все посты',
+    summary,
+    showCategoryFilter = true,
+} = Astro.props;
+const categories = showCategoryFilter
+    ? [...new Set(posts.flatMap(({ data }) => data.categories))].sort((a, b) =>
+          a.localeCompare(b, 'ru')
+      )
+    : [];
 ---
 
-<div class="posts-wrap">
-    <div id="posts-grid" class="posts-grid">
+<div
+    data-journal-archive
+    data-initial-count={initialCount}
+    data-batch-size={batchSize}
+>
+    <div class="journal-archive-head">
+        <div class="journal-archive-heading">
+            <h1>{heading}</h1>
+            {summary && <p>{summary}</p>}
+        </div>
         {
-            posts.map((post, i) => (
+            showCategoryFilter && (
+                <label class="journal-filter" hidden>
+                    Рубрика
+                    <select name="category">
+                        <option value="">Все рубрики</option>
+                        {categories.map((category) => (
+                            <option value={category}>{category}</option>
+                        ))}
+                    </select>
+                </label>
+            )
+        }
+    </div>
+    <div class="journal-feed">
+        {
+            posts.map((post) => (
                 <div
-                    data-post-index={i}
-                    class:list={[{ hidden: i >= initialCount }]}
+                    data-post-categories={JSON.stringify(post.data.categories)}
                 >
-                    <PostCard post={post} animDelay={(i % batchSize) * 0.06} />
+                    <JournalPostCard
+                        post={post}
+                        headingLevel="h2"
+                        linkCategory
+                    />
                 </div>
             ))
         }
     </div>
-
-    <!-- Sentinel для Intersection Observer -->
-    <div id="scroll-sentinel" aria-hidden="true"></div>
-
-    <!-- Индикатор загрузки -->
-    <div
-        id="posts-loader"
-        class="posts-loader"
-        style="display:none"
-        aria-live="polite"
-    >
-        <span></span><span></span><span></span>
-    </div>
-
-    <!-- Сообщение об окончании списка -->
-    <div id="posts-end" class="posts-end" style="display:none">
-        Это все посты
+    <p class="sr-only" data-archive-status role="status"></p>
+    <div class="journal-feed-end" data-archive-controls hidden>
+        <button type="button" data-archive-more>Показать ещё</button>
+        <div data-archive-sentinel aria-hidden="true"></div>
     </div>
 </div>
 
-<script is:inline define:vars={{ initialCount, batchSize }}>
-    let observer = null;
-    let currentIndex = initialCount;
-    let isLoading = false;
-
-    function setupInfiniteScroll() {
-        const grid = document.getElementById('posts-grid');
-        const sentinel = document.getElementById('scroll-sentinel');
-        const loader = document.getElementById('posts-loader');
-        const endMsg = document.getElementById('posts-end');
-
-        if (!grid || !sentinel || !loader || !endMsg) return;
-        if (grid.getAttribute('data-initialized') === 'true') return;
-        grid.setAttribute('data-initialized', 'true');
-
-        const allItems = grid.querySelectorAll('[data-post-index]');
-        const total = allItems.length;
-
-        if (currentIndex >= total) {
-            endMsg.style.display = 'block';
-            return;
-        }
-
-        function showMore() {
-            if (isLoading || currentIndex >= total) return;
-
-            isLoading = true;
-            loader.style.display = 'flex';
-
-            setTimeout(() => {
-                const end = Math.min(currentIndex + batchSize, total);
-                for (let i = currentIndex; i < end; i++) {
-                    const item = allItems[i];
-                    if (item) item.classList.remove('hidden');
-                }
-                currentIndex = end;
-                loader.style.display = 'none';
-                isLoading = false;
-
-                if (currentIndex >= total) {
-                    endMsg.style.display = 'block';
-                    cleanup();
-                }
-            }, 300);
-        }
-
-        observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (
-                        entry.isIntersecting &&
-                        !isLoading &&
-                        currentIndex < total
-                    ) {
-                        showMore();
-                    }
-                });
-            },
-            { rootMargin: '200px' }
+<script>
+    for (const archive of document.querySelectorAll<HTMLElement>(
+        '[data-journal-archive]'
+    )) {
+        const filter = archive.querySelector<HTMLSelectElement>(
+            '.journal-filter select'
         );
+        const controls = archive.querySelector<HTMLElement>(
+            '[data-archive-controls]'
+        );
+        const button = archive.querySelector<HTMLButtonElement>(
+            '[data-archive-more]'
+        );
+        const sentinel = archive.querySelector<HTMLElement>(
+            '[data-archive-sentinel]'
+        );
+        const status = archive.querySelector<HTMLElement>(
+            '[data-archive-status]'
+        );
+        if (!controls || !button || !sentinel || !status) continue;
 
-        observer.observe(sentinel);
-    }
+        const items = [
+            ...archive.querySelectorAll<HTMLElement>('[data-post-categories]'),
+        ].map((element) => ({
+            element,
+            categories: new Set<string>(
+                JSON.parse(element.dataset.postCategories ?? '[]')
+            ),
+        }));
+        const initialCount = Number(archive.dataset.initialCount);
+        const batchSize = Number(archive.dataset.batchSize);
+        let matching = items;
+        let shown = 0;
 
-    function cleanup() {
-        if (observer) {
-            observer.disconnect();
-            observer = null;
+        const observer =
+            'IntersectionObserver' in window
+                ? new IntersectionObserver(
+                      ([entry]) => {
+                          if (
+                              entry?.isIntersecting &&
+                              !button.matches(':focus')
+                          )
+                              showMore();
+                      },
+                      { rootMargin: '180px' }
+                  )
+                : null;
+
+        function updateControls() {
+            controls!.hidden = shown >= matching.length;
+            status!.textContent = `Показано ${shown} из ${matching.length}`;
+            if (controls!.hidden) observer?.unobserve(sentinel!);
         }
-        const grid = document.getElementById('posts-grid');
-        if (grid) grid.removeAttribute('data-initialized');
-    }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', setupInfiniteScroll);
-    } else {
-        setupInfiniteScroll();
+        function showMore(moveFocus = false) {
+            const next = matching.slice(shown, shown + batchSize);
+            if (!next.length) return;
+            for (const { element } of next) element.hidden = false;
+            shown += next.length;
+            updateControls();
+            if (moveFocus)
+                next[0].element
+                    .querySelector<HTMLAnchorElement>('.journal-post-link')
+                    ?.focus();
+        }
+
+        function reset() {
+            const category = filter?.value;
+            matching = category
+                ? items.filter(({ categories }) => categories.has(category))
+                : items;
+            const visible = new Set(matching.slice(0, initialCount));
+            for (const item of items) item.element.hidden = !visible.has(item);
+            shown = visible.size;
+            observer?.unobserve(sentinel!);
+            updateControls();
+            if (!controls!.hidden) observer?.observe(sentinel!);
+        }
+
+        if (filter) {
+            filter.closest('label')!.hidden = false;
+            filter.addEventListener('change', reset);
+        }
+        button.addEventListener('click', () => showMore(true));
+        reset();
     }
 </script>

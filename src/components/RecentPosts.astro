@@ -1,0 +1,30 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import JournalPostCard from '@/components/JournalPostCard.astro';
+
+interface Props {
+    posts: CollectionEntry<'posts'>[];
+    limit?: number;
+}
+
+const { posts, limit = 6 } = Astro.props;
+const recentPosts = posts.slice(0, Math.max(0, limit));
+---
+
+{
+    recentPosts.length > 0 && (
+        <section class="journal-recent" aria-labelledby="recent-title">
+            <h2 class="journal-section-title" id="recent-title">
+                Последние посты
+            </h2>
+            <div class="journal-feed">
+                {recentPosts.map((post) => (
+                    <JournalPostCard post={post} />
+                ))}
+            </div>
+            <div class="journal-feed-end">
+                <a href="/archive/">Все посты</a>
+            </div>
+        </section>
+    )
+}

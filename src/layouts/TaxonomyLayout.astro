@@ -1,0 +1,44 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import InfinitePostList from '@/components/InfinitePostList.astro';
+import '@/styles/journal.css';
+
+interface Props {
+    title: string;
+    heading: string;
+    posts: CollectionEntry<'posts'>[];
+}
+
+const { title, heading, posts } = Astro.props;
+const plural = new Intl.PluralRules('ru').select(posts.length);
+const noun = plural === 'one' ? 'пост' : plural === 'few' ? 'поста' : 'постов';
+---
+
+<BaseLayout title={title} journal>
+    <div class="journal-shell journal-archive">
+        <a class="journal-taxonomy-back" href="/archive/">
+            <span aria-hidden="true">←</span> Все посты
+        </a>
+        <InfinitePostList
+            posts={posts}
+            heading={heading}
+            summary={`${posts.length} ${noun}`}
+            showCategoryFilter={false}
+        />
+    </div>
+</BaseLayout>
+
+<style>
+    .journal-taxonomy-back {
+        display: inline-block;
+        margin-bottom: 0.75rem;
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        text-decoration: none;
+    }
+
+    .journal-taxonomy-back:hover {
+        color: var(--accent);
+    }
+</style>
