@@ -83,7 +83,7 @@ filtered.forEach((h) => {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.75rem 0.85rem;
+        padding: 0.75rem 0.85rem 0.75rem 1.55rem;
         cursor: pointer;
         user-select: none;
         list-style: none;
@@ -151,47 +151,146 @@ filtered.forEach((h) => {
         list-style: none;
         padding: 0;
         margin: 0;
-        display: flex;
-        flex-direction: column;
+        position: relative;
     }
 
-    .toc-h2 > a {
-        display: block;
-        padding: 0.3rem 0;
-        font-size: 0.875rem;
-        color: var(--text-dim);
-        text-decoration: none;
-        transition: color 0.15s;
-        line-height: 1.4;
-    }
-
-    .toc-h2 > a:hover {
-        color: var(--accent);
+    .toc-list::before {
+        content: '';
+        position: absolute;
+        inset-block: 0.4rem;
+        inset-inline-start: 0;
+        inline-size: 1px;
+        background: var(--border);
     }
 
     .toc-h2 > ul {
         list-style: none;
         padding: 0;
-        margin: 0;
+        margin-block-end: 0.25rem;
+    }
+
+    .toc-list a {
+        position: relative;
+        display: block;
+        padding-block: 0.35rem;
+        padding-inline: 0.7rem 0.3rem;
+        color: var(--text-dim);
+        font-size: 0.875rem;
+        font-weight: 700;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+        text-decoration: none;
     }
 
     .toc-h3 > a {
-        display: block;
-        padding: 0.2rem 0 0.2rem 1rem;
-        font-size: 0.8125rem;
+        padding-inline-start: 1.4rem;
         color: var(--text-muted);
-        text-decoration: none;
-        transition: color 0.15s;
-        line-height: 1.4;
+        font-size: 0.8125rem;
+        font-weight: 400;
     }
 
-    .toc-h3 > a::before {
-        content: '–';
-        margin-right: 0.4rem;
-        color: var(--border-mid);
+    .toc-list a:hover {
+        color: var(--text);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
     }
 
-    .toc-h3 > a:hover {
-        color: var(--text-dim);
+    .toc-list a:focus-visible,
+    .toc-summary:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+
+    .toc-list a[aria-current='location'] {
+        color: var(--accent);
+    }
+
+    .toc-list a[aria-current='location']::before {
+        content: '';
+        position: absolute;
+        inset-block-start: calc(0.35rem + 0.275em);
+        inset-inline-start: -1px;
+        inline-size: 3px;
+        block-size: 0.9em;
+        border-radius: 2px;
+        background: currentColor;
+        pointer-events: none;
     }
 </style>
+
+<script>
+    for (const nav of document.querySelectorAll('.toc-body')) {
+        const sections = [
+            ...nav.querySelectorAll<HTMLAnchorElement>('a'),
+        ].flatMap((link) => {
+            const heading = document.getElementById(
+                link.getAttribute('href')!.slice(1)
+            );
+            return heading ? [{ heading, link }] : [];
+        });
+        if (!sections.length) continue;
+
+        const details = nav.closest('details');
+        const rail = nav.closest<HTMLElement>('.article-rail');
+        const article = nav.closest('article');
+        let activeLink: HTMLAnchorElement | undefined;
+        let frame = 0;
+
+        function revealActiveLink() {
+            if (!activeLink || !details?.open || !rail) return;
+            if (rail.scrollHeight <= rail.clientHeight) return;
+
+            const railBounds = rail.getBoundingClientRect();
+            const linkBounds = activeLink.getBoundingClientRect();
+            const top = railBounds.top + 6;
+            const bottom = railBounds.bottom - 6;
+            if (linkBounds.top < top) {
+                rail.scrollTop += linkBounds.top - top;
+            } else if (linkBounds.bottom > bottom) {
+                rail.scrollTop += linkBounds.bottom - bottom;
+            }
+        }
+
+        function updateActiveLink() {
+            frame = 0;
+            // Учитываем тот же отступ от шапки, что и при переходе по якорю.
+            const activationLine =
+                parseFloat(
+                    getComputedStyle(sections[0].heading).scrollMarginTop
+                ) + 1;
+            let nextLink: HTMLAnchorElement | undefined;
+
+            for (const { heading, link } of sections) {
+                if (heading.getBoundingClientRect().top > activationLine) break;
+                nextLink = link;
+            }
+
+            // У короткого последнего раздела заголовок может не дойти до этой линии.
+            const page = document.scrollingElement;
+            if (
+                page &&
+                page.scrollTop > 0 &&
+                page.scrollTop + page.clientHeight >= page.scrollHeight - 1
+            ) {
+                nextLink = sections.at(-1)?.link;
+            }
+
+            if (nextLink === activeLink) return;
+            activeLink?.removeAttribute('aria-current');
+            activeLink = nextLink;
+            activeLink?.setAttribute('aria-current', 'location');
+            revealActiveLink();
+        }
+
+        function scheduleUpdate() {
+            if (!frame) frame = requestAnimationFrame(updateActiveLink);
+        }
+
+        addEventListener('scroll', scheduleUpdate, { passive: true });
+        addEventListener('resize', scheduleUpdate);
+        addEventListener('hashchange', scheduleUpdate);
+        details?.addEventListener('toggle', revealActiveLink);
+        if (article) new ResizeObserver(scheduleUpdate).observe(article);
+        scheduleUpdate();
+    }
+</script>
