@@ -32,9 +32,11 @@ const currentPath = Astro.url.pathname;
         <div style="display:flex;gap:0.5rem">
             <button
                 class="btn-icon"
-                onclick="window.openSearchModal?.()"
+                onclick="window.openSearchModal?.(this)"
                 title="Поиск"
                 aria-label="Поиск"
+                aria-haspopup="dialog"
+                aria-controls="search-overlay"
             >
                 <svg
                     width="15"
@@ -130,6 +132,7 @@ const currentPath = Astro.url.pathname;
                 title="Меню"
                 aria-label="Открыть меню"
                 aria-expanded="false"
+                aria-controls="mobile-nav"
             >
                 <svg
                     class="burger-icon"
@@ -165,7 +168,7 @@ const currentPath = Astro.url.pathname;
     </div>
 </header>
 
-<nav class="mobile-nav" id="mobile-nav" aria-hidden="true">
+<nav class="mobile-nav" id="mobile-nav" aria-label="Основное меню" inert>
     {
         nav.map((item) => (
             <a
@@ -191,18 +194,39 @@ const currentPath = Astro.url.pathname;
     const menuToggle = document.getElementById('menu-toggle');
     const mobileNav = document.getElementById('mobile-nav');
 
-    menuToggle?.addEventListener('click', () => {
-        const isOpen = mobileNav?.classList.toggle('open');
-        menuToggle.setAttribute('aria-expanded', String(isOpen));
-    });
+    if (menuToggle && mobileNav) {
+        function setMenu(open: boolean) {
+            mobileNav!.classList.toggle('open', open);
+            mobileNav!.inert = !open;
+            menuToggle!.setAttribute('aria-expanded', String(open));
+            menuToggle!.setAttribute(
+                'aria-label',
+                open ? 'Закрыть меню' : 'Открыть меню'
+            );
+        }
 
-    // Закрывать при клике на ссылку
-    mobileNav?.querySelectorAll('a').forEach((a) => {
-        a.addEventListener('click', () => {
-            mobileNav.classList.remove('open');
-            menuToggle?.setAttribute('aria-expanded', 'false');
+        menuToggle.addEventListener('click', () => setMenu(mobileNav.inert));
+        mobileNav.querySelectorAll('a').forEach((link) => {
+            link.addEventListener('click', () => setMenu(false));
         });
-    });
+
+        document.addEventListener('keydown', (event) => {
+            if (
+                event.defaultPrevented ||
+                event.key !== 'Escape' ||
+                mobileNav.inert ||
+                document.querySelector('#search-overlay[open]')
+            )
+                return;
+            setMenu(false);
+            menuToggle.focus();
+        });
+
+        const desktop = matchMedia('(min-width: 768px)');
+        desktop.addEventListener('change', () => {
+            if (desktop.matches) setMenu(false);
+        });
+    }
 
     btn?.addEventListener('click', () => {
         const next =

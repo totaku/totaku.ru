@@ -1,10 +1,28 @@
 # totaku.ru
 
-Личный блог на [Astro 6](https://astro.build/) + MDX + Tailwind CSS v4.
+Личный блог на [Astro 7](https://astro.build/) + MDX + Tailwind CSS v4.
+
+## С чего начать
+
+Для локальной работы используйте Node.js 24, как в CI, и версию pnpm из
+`package.json` (`packageManager`, сейчас `11.22.0`).
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Сайт откроется на `http://localhost:4321`. Для обычного запуска `.env` не нужен:
+адрес сайта задан в `astro.config.mjs`, аналитика — в `src/config/analytics.ts`.
+FTP-секреты нужны только GitHub Actions.
+
+Инструкции для агентов находятся в [AGENTS.md](AGENTS.md), настройка публикации —
+в [руководстве по деплою](.github/DEPLOY.md).
 
 ## Стек
 
-- **Astro 6** — фреймворк
+- **Astro 7** — фреймворк
 - **Tailwind CSS v4** через `@tailwindcss/vite` (без `tailwind.config.js`)
 - **MDX** для контента с богатыми компонентами
 - **Pagefind** — поиск по сайту (генерируется после билда)
@@ -17,13 +35,29 @@
 pnpm dev           # dev-сервер на http://localhost:4321
 pnpm build         # билд + генерация поискового индекса Pagefind
 pnpm preview       # предпросмотр билда
+pnpm check         # диагностика Astro и TypeScript
+pnpm lint          # ESLint
+pnpm format:check  # проверка форматирования
+pnpm format        # форматирование всего проекта (меняет файлы)
 ```
+
+Для проверки поиска запустите `pnpm build`, затем `pnpm preview`: в dev-режиме
+Pagefind не загружается. `pnpm pagefind` обновляет только индекс уже собранного `dist/`.
+
+Отдельного скрипта `test` в проекте нет. Для изменений кода используйте
+`pnpm check`, `pnpm lint` и `pnpm build`; визуальные изменения проверяйте в браузере
+на узком и широком экране, в светлой и тёмной темах. CI сейчас выполняет установку
+зависимостей и сборку, но не запускает lint и проверку типов.
+
+Для отдельных файлов удобнее `pnpm exec prettier --check README.md AGENTS.md`.
+`pnpm format:check` проверяет весь репозиторий; посты исключены в `.prettierignore`.
 
 ## Структура
 
 ```
 src/
   components/    # Astro-компоненты
+  assets/fonts/  # Manrope для генерации OG-картинок
   config/        # Настройки (аналитика)
   content/posts/ # Посты (.md / .mdx)
   layouts/       # BaseLayout, PostLayout
@@ -32,7 +66,26 @@ src/
   utils/         # Утилиты TypeScript
 ```
 
----
+`src/content.config.ts` задаёт схему коллекции постов. `public/` содержит статические
+файлы без обработки Astro. `dist/`, `.astro/` и `node_modules/` генерируются локально.
+`old/` — архив Hugo, `prototypes/` — локальные прототипы; обе папки исключены из Git.
+
+## Как добавить пост
+
+1. Создайте `src/content/posts/my-post.md` или `.mdx`, если нужны компоненты.
+2. Заполните фронтматтер по схеме ниже. Имя файла определяет `post.id` и URL
+   `/my-post/`; переименование опубликованного файла меняет адрес статьи.
+3. Обложку положите в `src/content/posts/images/cover/`, иллюстрации — в
+   `src/content/posts/images/content/`. Указывайте относительный путь от поста.
+4. Для MDX импортируйте компоненты через `@/components/…` (примеры ниже).
+5. Проверьте страницу и сборку. `draft: true` исключает пост из публичных страниц,
+   лент, RSS и OG-картинок, в том числе в dev. Для локального просмотра такого поста
+   временно установите `draft: false`, затем верните значение перед коммитом.
+
+Отложенной публикации по дате нет: пост с будущей датой и `draft: false` попадает
+в следующую сборку. Списки сортируются по `date` от новых к старым; `lastmod` — дата
+обновления статьи. Категории и теги создаются из фронтматтера, их URL формируются
+через `src/utils/transliterate.ts`. Первая категория используется в карточках.
 
 ## Фронтматтер поста
 
@@ -43,15 +96,18 @@ date: 2024-01-15
 lastmod: 2024-01-20 # опционально, дата обновления
 draft: false # true — пост не публикуется
 description: 'Описание' # краткое описание (для SEO и карточки)
-featuredImage: ./cover.jpg # обложка (путь относительно файла поста)
+featuredImage: ./images/cover/my-post.jpg # обложка (путь относительно файла поста)
 tags: ['css', 'tutorial'] # теги
-categories: ['Веб'] # категории (используется первая)
-keywords: 'ключевые слова' # для мета-тега keywords
+categories: ['Веб'] # категории (первая отображается в карточке)
 toc: false # показывать оглавление
 ---
 ```
 
 ---
+
+Обязательны только `title` и `date`. Значения по умолчанию: `draft: false`,
+`tags: []`, `categories: []`, `toc: false`. Остальные поля необязательны.
+Поле `keywords` не входит в текущую схему коллекции.
 
 ## Компоненты
 
@@ -256,6 +312,16 @@ import Quote from '@/components/Quote.astro';
 | --------- | ----------------------- | ------------ | ---------------- |
 | `author`  | `string`                | —            | Подпись          |
 | `variant` | `'border' \| 'corners'` | `'border'`   | Стиль оформления |
+
+#### `Spoiler.astro`
+
+Раскрывающийся блок на нативном `<details>`; заголовок по умолчанию — «Спойлер».
+
+```mdx
+import Spoiler from '@/components/Spoiler.astro';
+
+<Spoiler title="Подробности">Скрытый текст.</Spoiler>
+```
 
 #### `InfoBlock.astro`
 
@@ -479,7 +545,10 @@ if (hasAnalyticsConsent()) {
 acceptAnalyticsConsent(); // сохранить согласие
 ```
 
-По умолчанию все сервисы отключены (`enabled: false`).
+Сейчас Яндекс.Метрика включена в конфигурации (`enabled: true`). Согласие хранится
+в `localStorage` под ключом `analytics-consent`; баннер поддерживает принятие и
+отказ. При изменении аналитики проверьте также `CookieBanner.astro`,
+`YandexMetrika.astro` и страницу `/privacy`.
 
 ---
 
@@ -508,3 +577,20 @@ CSS-переменные доступны в любом компоненте:
 Индекс генерируется автоматически при `pnpm build` (команда `pagefind --site dist` запускается после Astro).
 
 В dev-режиме поиск недоступен — `SearchModal` показывает подсказку.
+
+## Маршруты и публикация
+
+- `/` — главная с бесконечной прокруткой.
+- `/<post.id>/` — статья; `/og/<post.id>.png` — её OG-картинка (Satori + Sharp).
+- `/categories/<category>/` и `/tags/<tag>/` — списки по категориям и тегам.
+- `/about`, `/privacy` — информационные страницы.
+- `/rss.xml` — RSS; sitemap и robots.txt создаются интеграциями Astro.
+
+Сборка статическая: серверное приложение и база данных не требуются.
+`LinkPreview` запрашивает метаданные внешних сайтов при сборке, поэтому эта часть
+может зависеть от сети. Комментарии загружаются через Disqus.
+
+Push в `main` автоматически запускает сборку и публикацию `dist/` на Timeweb по FTP.
+Есть ручной запуск workflow. Инструкции по секретам, проверке и опции `clean_slate`
+находятся в [.github/DEPLOY.md](.github/DEPLOY.md); источник конфигурации —
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml).

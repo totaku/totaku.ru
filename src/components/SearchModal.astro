@@ -3,14 +3,9 @@
 ---
 
 <!-- Overlay -->
-<div id="search-overlay" class="search-overlay" aria-hidden="true">
+<dialog id="search-overlay" class="search-overlay" aria-label="Поиск">
     <div class="search-container">
-        <div
-            class="search-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Поиск"
-        >
+        <div class="search-modal">
             <!-- Input -->
             <div class="search-header">
                 <svg
@@ -32,8 +27,9 @@
                 </svg>
                 <input
                     id="search-input"
-                    type="text"
-                    placeholder="Поиск по статьям..."
+                    type="search"
+                    name="q"
+                    placeholder="Поиск по статьям…"
                     class="search-input"
                     autocomplete="off"
                     aria-label="Поиск"
@@ -109,6 +105,7 @@
                     </svg>
                     <p>Ничего не найдено</p>
                 </div>
+                <p id="search-status" class="sr-only" role="status"></p>
                 <ul id="search-list" class="search-list hidden"></ul>
             </div>
 
@@ -119,23 +116,26 @@
             </div>
         </div>
     </div>
-</div>
+</dialog>
 
 <style>
     .search-overlay {
-        position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.7);
-        backdrop-filter: blur(4px);
-        z-index: 500;
-        display: none;
-        opacity: 0;
-        transition: opacity 0.15s;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        overscroll-behavior: contain;
     }
 
-    .search-overlay.visible {
-        display: flex;
-        opacity: 1;
+    .search-overlay::backdrop {
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(4px);
     }
 
     .search-container {
@@ -154,16 +154,10 @@
         border-radius: 0.75rem;
         overflow: hidden;
         box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
-        opacity: 0;
-        transform: scale(0.96) translateY(-8px);
-        transition:
-            opacity 0.15s,
-            transform 0.15s;
     }
 
-    .search-overlay.visible .search-modal {
-        opacity: 1;
-        transform: scale(1) translateY(0);
+    .search-header:focus-within {
+        box-shadow: inset 0 -2px var(--accent);
     }
 
     .search-header {
@@ -207,6 +201,7 @@
     .search-results {
         max-height: 60vh;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 0.75rem;
         scrollbar-width: thin;
         scrollbar-color: var(--border-mid) transparent;
@@ -324,7 +319,7 @@
         border-radius: 0.125rem;
     }
 
-    :global(.search-result.active) {
+    :global(.search-result:focus-visible) {
         border-color: var(--accent);
         background: var(--bg-card);
     }
@@ -333,7 +328,7 @@
 <script>
     declare global {
         interface Window {
-            openSearchModal?: () => void;
+            openSearchModal?: (trigger?: HTMLElement) => void;
         }
     }
 
@@ -368,7 +363,8 @@
     }
 
     function init() {
-        const overlay = document.getElementById('search-overlay');
+        const overlay =
+            document.querySelector<HTMLDialogElement>('#search-overlay');
         const input = document.getElementById(
             'search-input'
         ) as HTMLInputElement;
@@ -382,7 +378,10 @@
         if (!overlay || !input || !list) return;
 
         let timer: ReturnType<typeof setTimeout>;
-        let activeIndex = -1;
+        let requestId = 0;
+        let previousFocus: HTMLElement | null = null;
+        let previousOverflow = '';
+        const status = document.getElementById('search-status');
 
         function getLinks(): HTMLAnchorElement[] {
             return Array.from(
@@ -390,37 +389,30 @@
             );
         }
 
-        function setActive(index: number) {
-            const links = getLinks();
-            if (!links.length) return;
-            activeIndex = Math.max(0, Math.min(index, links.length - 1));
-            links.forEach((a, i) =>
-                a.classList.toggle('active', i === activeIndex)
-            );
-            links[activeIndex].scrollIntoView({ block: 'nearest' });
-        }
-
-        function clearActive() {
-            getLinks().forEach((a) => a.classList.remove('active'));
-            activeIndex = -1;
-        }
-
-        function open() {
-            overlay!.style.display = 'flex';
-            requestAnimationFrame(() => overlay!.classList.add('visible'));
+        function open(trigger?: HTMLElement) {
+            if (overlay!.open) return;
+            previousFocus =
+                trigger ??
+                (document.activeElement instanceof HTMLElement
+                    ? document.activeElement
+                    : null);
+            previousOverflow = document.body.style.overflow;
+            overlay!.showModal();
             input.focus();
             document.body.style.overflow = 'hidden';
-            loadPagefind();
+            void loadPagefind();
         }
 
         function close() {
-            overlay!.classList.remove('visible');
-            setTimeout(() => {
-                overlay!.style.display = 'none';
-                input.value = '';
-                setState('empty');
-            }, 150);
-            document.body.style.overflow = '';
+            if (!overlay!.open) return;
+            clearTimeout(timer);
+            requestId++;
+            input.value = '';
+            list!.replaceChildren();
+            setState('empty');
+            overlay!.close();
+            document.body.style.overflow = previousOverflow;
+            previousFocus?.focus();
         }
 
         function setState(s: 'empty' | 'loading' | 'no-results' | 'results') {
@@ -428,15 +420,24 @@
             stLoading?.classList.toggle('hidden', s !== 'loading');
             stNoResult?.classList.toggle('hidden', s !== 'no-results');
             list?.classList.toggle('hidden', s !== 'results');
+            if (status) {
+                status.textContent = {
+                    empty: '',
+                    loading: 'Поиск…',
+                    'no-results': stNoResult?.textContent?.trim() ?? '',
+                    results: `Результатов на экране: ${list!.childElementCount}`,
+                }[s];
+            }
         }
 
-        async function search(q: string) {
+        async function search(q: string, id: number) {
             if (!q.trim()) {
                 setState('empty');
                 return;
             }
             setState('loading');
             const pf = await loadPagefind();
+            if (id !== requestId) return;
             if (!pf) {
                 if (import.meta.env.DEV) {
                     stNoResult!.innerHTML =
@@ -449,67 +450,79 @@
             }
             try {
                 const { results } = await pf.search(q);
+                if (id !== requestId) return;
                 if (!results.length) {
                     setState('no-results');
                     return;
                 }
-                list!.innerHTML = '';
+                const items = document.createDocumentFragment();
                 for (const r of results.slice(0, 10)) {
                     const d = await r.data();
                     const li = document.createElement('li');
                     const a = document.createElement('a');
                     a.href = d.url;
                     a.className = 'search-result';
-                    a.innerHTML = `<p class="search-result-title">${d.meta.title || 'Без названия'}</p>${d.excerpt ? `<p class="search-result-excerpt">${d.excerpt}</p>` : ''}`;
+                    const title = document.createElement('p');
+                    title.className = 'search-result-title';
+                    title.textContent = d.meta.title || 'Без названия';
+                    a.append(title);
+                    if (d.excerpt) {
+                        const excerpt = document.createElement('p');
+                        excerpt.className = 'search-result-excerpt';
+                        excerpt.innerHTML = d.excerpt;
+                        a.append(excerpt);
+                    }
                     li.appendChild(a);
-                    list!.appendChild(li);
+                    items.append(li);
                 }
-                clearActive();
+                if (id !== requestId) return;
+                list!.replaceChildren(items);
                 setState('results');
             } catch {
-                setState('no-results');
+                if (id === requestId) setState('no-results');
             }
         }
 
-        input.addEventListener('input', (e) => {
+        input.addEventListener('input', () => {
             clearTimeout(timer);
-            timer = setTimeout(
-                () => search((e.target as HTMLInputElement).value),
-                300
-            );
+            const id = ++requestId;
+            list.replaceChildren();
+            setState(input.value.trim() ? 'loading' : 'empty');
+            timer = setTimeout(() => search(input.value, id), 300);
         });
 
         closeBtn?.addEventListener('click', close);
-        overlay.addEventListener('click', (e) => {
-            if (
-                e.target === overlay ||
-                (e.target as Element).closest('.search-container') === e.target
-            )
-                close();
+        overlay.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            close();
         });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && overlay.classList.contains('visible')) {
+        overlay.addEventListener('click', (event) => {
+            if (
+                event.target === overlay ||
+                (event.target instanceof HTMLElement &&
+                    event.target.classList.contains('search-container'))
+            ) {
                 close();
-                return;
             }
-            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-                e.preventDefault();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === 'k'
+            ) {
+                event.preventDefault();
                 open();
-                return;
             }
-            if (!overlay.classList.contains('visible')) return;
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setActive(activeIndex + 1);
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setActive(activeIndex - 1);
-            } else if (e.key === 'Enter') {
-                const links = getLinks();
-                if (activeIndex >= 0 && links[activeIndex]) {
-                    links[activeIndex].click();
-                }
-            }
+        });
+        overlay.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            const links = getLinks();
+            const index = links.findIndex((link) => link === event.target);
+            if (!links.length || (event.target !== input && index < 0)) return;
+            const next = event.key === 'ArrowDown' ? index + 1 : index - 1;
+            if (next >= links.length || (next < 0 && index < 0)) return;
+            event.preventDefault();
+            (links[next] ?? input).focus();
         });
 
         window.openSearchModal = open;

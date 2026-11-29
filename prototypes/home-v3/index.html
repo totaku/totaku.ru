@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Пермяк на Неве · Прототип</title>
+        <link rel="stylesheet" href="style.css" />
+        <script src="posts.js" defer></script>
+        <script src="feed.js" defer></script>
+    </head>
+    <body>
+        <a class="skip" href="#main">К содержанию</a>
+        <header class="top shell">
+            <a class="brand" href="./index.html">totaku<span>.ru</span></a>
+            <nav aria-label="О блоге">
+                <a href="https://totaku.ru/about/">Об авторе</a>
+                <a href="https://totaku.ru/rss.xml">RSS</a>
+                <button class="theme" type="button" aria-pressed="false">
+                    Тёмная тема
+                </button>
+            </nav>
+        </header>
+
+        <main id="main" class="shell">
+            <section class="mast" aria-labelledby="blog-name">
+                <h1 id="blog-name">Пермяк на&nbsp;Неве</h1>
+                <div class="author">
+                    <img
+                        src="../../public/img/avatar-zima.svg"
+                        width="56"
+                        height="56"
+                        alt=""
+                    />
+                    <p>
+                        Живу в Петербурге. Пишу про IT, игры, сериалы, аниме и
+                        места.
+                    </p>
+                </div>
+            </section>
+
+            <article class="lead" id="lead"></article>
+
+            <section class="archive" aria-labelledby="archive-title">
+                <div class="archive-head">
+                    <h2 id="archive-title">Лента</h2>
+                    <label class="filter" for="category"
+                        >Рубрика
+                        <select id="category">
+                            <option value="">Все рубрики</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="feed" id="feed"></div>
+                <p class="sr-only" id="feed-status" role="status"></p>
+                <div class="feed-end">
+                    <button type="button" id="more" hidden>Показать ещё</button>
+                    <div id="sentinel" aria-hidden="true"></div>
+                </div>
+                <noscript
+                    ><p>
+                        Все публикации доступны
+                        <a href="https://totaku.ru/">на сайте блога</a>.
+                    </p></noscript
+                >
+            </section>
+        </main>
+        <footer class="shell foot">
+            <a href="./index.html">totaku.ru</a
+            ><a href="https://totaku.ru/rss.xml">RSS</a>
+        </footer>
+    </body>
+</html>
