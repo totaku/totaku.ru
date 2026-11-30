@@ -3,7 +3,6 @@ import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArchiveLink from '@/components/ArchiveLink.astro';
 import InfinitePostList from '@/components/InfinitePostList.astro';
-import '@/styles/journal.css';
 
 interface Props {
     title: string;
@@ -16,7 +15,7 @@ const plural = new Intl.PluralRules('ru').select(posts.length);
 const noun = plural === 'one' ? 'пост' : plural === 'few' ? 'поста' : 'постов';
 ---
 
-<BaseLayout title={title} journal>
+<BaseLayout title={title}>
     <div class="journal-shell journal-archive">
         <ArchiveLink class="journal-taxonomy-back" />
         <InfinitePostList

@@ -4,7 +4,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Hero from '@/components/Hero.astro';
 import FeaturedPosts from '@/components/FeaturedPosts.astro';
 import RecentPosts from '@/components/RecentPosts.astro';
-import '@/styles/journal.css';
 
 const allPosts = await getCollection('posts', ({ data }) => !data.draft);
 allPosts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
@@ -19,7 +18,6 @@ const recentPosts = allPosts.filter(({ id }) => !featuredIds.has(id));
 <BaseLayout
     title="Пермяк на Неве — технический блог"
     description="Пишу про разработку, серверы и инструменты."
-    journal
 >
     <div class="journal-shell">
         <Hero />

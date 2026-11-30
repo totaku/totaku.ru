@@ -39,10 +39,7 @@ const { prevPost, nextPost } = Astro.props;
             </div>
             <div class="post-nav-item post-nav-item--right">
                 {nextPost && (
-                    <a
-                        href={`/${nextPost.id}/`}
-                        class="post-nav-link post-nav-link--right"
-                    >
+                    <a href={`/${nextPost.id}/`} class="post-nav-link">
                         <span class="post-nav-label post-nav-label--right">
                             Следующий
                             <svg
@@ -99,8 +96,20 @@ const { prevPost, nextPost } = Astro.props;
         display: flex;
         flex-direction: column;
         gap: 0.375rem;
-        text-decoration: none;
         width: 100%;
+        padding: 1rem 1.125rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg-card);
+        text-decoration: none;
+        transition:
+            border-color 0.15s,
+            background 0.15s;
+    }
+
+    .post-nav-link:hover {
+        border-color: var(--border-mid);
+        background: var(--bg-secondary);
     }
 
     .post-nav-label {

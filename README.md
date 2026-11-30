@@ -58,12 +58,12 @@ Pagefind не загружается. `pnpm pagefind` обновляет тол�
 ```
 src/
   components/    # Astro-компоненты
-  assets/fonts/  # Manrope для генерации OG-картинок
+  assets/fonts/  # Manrope для оформления сайта и генерации OG-картинок
   config/        # Настройки (аналитика)
   content/posts/ # Посты (.md / .mdx)
   layouts/       # Общий каркас и макеты статей, текстовых страниц и списков
   pages/         # Маршруты
-  styles/        # global.css
+  styles/        # Общие стили, оформление ленты и статей
   utils/         # Утилиты TypeScript
 ```
 
@@ -518,13 +518,6 @@ generateBreadcrumbSchema([
 import { transliterate } from '@/utils/transliterate';
 
 transliterate('Веб'); // → 'veb'
-```
-
-### `src/utils/posts.ts`
-
-```ts
-import { POSTS_PER_PAGE } from '@/utils/posts';
-// POSTS_PER_PAGE = 25
 ```
 
 ---

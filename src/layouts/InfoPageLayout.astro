@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import '@/styles/journal.css';
 import '@/styles/article.css';
 
 interface Props {
@@ -12,7 +11,7 @@ interface Props {
 const { title, heading, description } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description} journal>
+<BaseLayout title={title} description={description}>
     <article
         class="journal-shell journal-article info-page"
         aria-labelledby="info-page-title"

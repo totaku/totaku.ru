@@ -11,7 +11,6 @@ import PostNavigation from '@/components/PostNavigation.astro';
 import ArticleTags from '@/components/ArticleTags.astro';
 import ShareButtons from '@/components/ShareButtons.astro';
 import { transliterate } from '@/utils/transliterate';
-import '@/styles/journal.css';
 import '@/styles/article.css';
 
 interface Props {
@@ -49,7 +48,6 @@ const nextPost = idx > 0 ? allPosts[idx - 1] : null;
     post={post}
     type="article"
     showProgress={true}
-    journal
 >
     <article
         class="journal-shell journal-article"
