@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 import { socialLinks } from '@/config/socials';
 ---
 
@@ -22,13 +23,7 @@ import { socialLinks } from '@/config/socials';
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <img
-                                src={`/img/social/${icon}`}
-                                class="journal-social-icon"
-                                width="15"
-                                height="15"
-                                alt=""
-                            />
+                            <Icon name={icon} size={15} aria-hidden="true" />
                             {label}
                         </a>
                     </li>

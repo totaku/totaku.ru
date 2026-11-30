@@ -111,10 +111,6 @@
     color: var(--accent);
 }
 
-[data-theme='dark'] .journal-social-icon {
-    filter: invert(1);
-}
-
 .journal-section-title {
     margin-bottom: 0.75rem;
     font-size: clamp(1.25rem, 2.4vw, 1.75rem);

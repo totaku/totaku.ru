@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
+import icon from 'astro-icon';
 import robotsTxt from 'astro-robots-txt';
 export default defineConfig({
     site: 'https://totaku.ru',
@@ -13,6 +14,7 @@ export default defineConfig({
     integrations: [
         sitemap(),
         mdx(),
+        icon(),
         robotsTxt({
             policy: [
                 {

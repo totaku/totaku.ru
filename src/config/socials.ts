@@ -1,15 +1,23 @@
-// Добавьте SVG в public/img/social/ и укажите его имя в поле icon.
+// В поле icon укажите имя иконки из Simple Icons с префиксом simple-icons:.
 export const socialLinks = [
-    { label: 'GitHub', href: 'https://github.com/totaku', icon: 'github.svg' },
-    { label: 'Telegram', href: 'https://t.me/totaku', icon: 'telegram.svg' },
+    {
+        label: 'GitHub',
+        href: 'https://github.com/totaku',
+        icon: 'simple-icons:github',
+    },
+    {
+        label: 'Telegram',
+        href: 'https://t.me/totaku',
+        icon: 'simple-icons:telegram',
+    },
     {
         label: 'Twitter',
         href: 'https://twitter.com/totaku',
-        icon: 'twitter.svg',
+        icon: 'simple-icons:x',
     },
     {
         label: 'Last.fm',
         href: 'https://last.fm/user/totaku-kun',
-        icon: 'lastfm.svg',
+        icon: 'simple-icons:lastdotfm',
     },
 ];

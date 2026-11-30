@@ -174,7 +174,9 @@ import InfinitePostList from '@/components/InfinitePostList.astro';
 #### `Hero.astro`
 
 Блок с аватаркой, именем, биографией и ссылками. Используется на главной.
-Соцсети настраиваются в `src/config/socials.ts`, SVG лежат в `public/img/social/`.
+Соцсети настраиваются в `src/config/socials.ts`. В поле `icon` укажите имя из
+[Simple Icons](https://icon-sets.iconify.design/simple-icons/) с префиксом
+`simple-icons:`, например `simple-icons:telegram`. Astro Icon вставит SVG при сборке.
 
 ```astro
 ---
