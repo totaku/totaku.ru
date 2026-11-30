@@ -390,20 +390,6 @@
     text-align: center;
 }
 
-.journal-feed-end a {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    color: inherit;
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-}
-
-.journal-feed-end a:hover {
-    color: var(--accent);
-}
-
 [data-archive-sentinel] {
     height: 1px;
 }

@@ -294,20 +294,6 @@
     margin: 0;
 }
 
-.article-archive-link {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--text-muted);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.article-archive-link:hover {
-    color: var(--accent);
-}
-
 @media (max-width: 850px) {
     .article-grid,
     .article-grid-with-toc {

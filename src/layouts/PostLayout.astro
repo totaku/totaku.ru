@@ -4,6 +4,7 @@ import type { MarkdownHeading } from 'astro';
 import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
 import BaseLayout from './BaseLayout.astro';
+import ArchiveLink from '@/components/ArchiveLink.astro';
 import DisqusComments from '@/components/DisqusComments.astro';
 import TableOfContents from '@/components/TableOfContents.astro';
 import PostNavigation from '@/components/PostNavigation.astro';
@@ -124,22 +125,7 @@ const nextPost = idx > 0 ? allPosts[idx - 1] : null;
                 </div>
                 <footer class="article-end">
                     <ArticleTags tags={tags} />
-                    <a class="article-archive-link" href="/archive/">
-                        Все посты
-                        <svg
-                            viewBox="0 0 16 16"
-                            width="14"
-                            height="14"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M3 8h9m-4-4 4 4-4 4"></path>
-                        </svg>
-                    </a>
+                    <ArchiveLink />
                 </footer>
                 <ShareButtons url={postUrl} title={title} />
                 <PostNavigation prevPost={prevPost} nextPost={nextPost} />

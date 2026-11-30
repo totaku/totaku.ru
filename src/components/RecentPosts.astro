@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import ArchiveLink from '@/components/ArchiveLink.astro';
 import JournalPostCard from '@/components/JournalPostCard.astro';
 
 interface Props {
@@ -23,7 +24,7 @@ const recentPosts = posts.slice(0, Math.max(0, limit));
                 ))}
             </div>
             <div class="journal-feed-end">
-                <a href="/archive/">Все посты</a>
+                <ArchiveLink />
             </div>
         </section>
     )

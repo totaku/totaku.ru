@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArchiveLink from '@/components/ArchiveLink.astro';
 import InfinitePostList from '@/components/InfinitePostList.astro';
 import '@/styles/journal.css';
 
@@ -17,9 +18,7 @@ const noun = plural === 'one' ? 'пост' : plural === 'few' ? 'поста' : '
 
 <BaseLayout title={title} journal>
     <div class="journal-shell journal-archive">
-        <a class="journal-taxonomy-back" href="/archive/">
-            <span aria-hidden="true">←</span> Все посты
-        </a>
+        <ArchiveLink class="journal-taxonomy-back" />
         <InfinitePostList
             posts={posts}
             heading={heading}
@@ -31,14 +30,6 @@ const noun = plural === 'one' ? 'пост' : plural === 'few' ? 'поста' : '
 
 <style>
     .journal-taxonomy-back {
-        display: inline-block;
         margin-bottom: 0.75rem;
-        color: var(--text-muted);
-        font-size: 0.875rem;
-        text-decoration: none;
-    }
-
-    .journal-taxonomy-back:hover {
-        color: var(--accent);
     }
 </style>
